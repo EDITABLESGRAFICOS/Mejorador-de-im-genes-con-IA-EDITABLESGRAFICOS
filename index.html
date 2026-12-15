@@ -10,12 +10,40 @@
 <!-- Activa el modo multihilo en GitHub Pages (necesario si el equipo no tiene WebGPU) -->
 <script src="coi-serviceworker.js"></script>
 </head>
-<body>
+<body class="auth-wait">
 
 <header><div class="wrap">
   <div class="logo"><img src="assets/logo.png" width="60" height="60" alt=""><span><b>EDITABLESGRAFICOS</b><small>Mejorador de imágenes · IA en tu computadora</small></span></div>
   <span class="badge">Edición exclusiva</span>
+  <div class="userbox"><span class="uchip" id="userName"></span><button class="btn ghost out" id="logout" type="button">Salir</button></div>
 </div></header>
+
+<section class="login" id="login" aria-labelledby="loginTitle">
+  <form class="lcard" id="loginForm" novalidate>
+    <img src="assets/logo.png" width="84" height="84" alt="">
+    <h1 id="loginTitle">Ingresar</h1>
+    <p class="lsub">Mejorador de imágenes con IA · acceso exclusivo para usuarios de EDITABLESGRAFICOS</p>
+    <label for="loginUser">Usuario o email</label>
+    <input id="loginUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="loginPass">Contraseña</label>
+    <div class="pw"><input id="loginPass" name="password" type="password" autocomplete="current-password" required><button type="button" id="loginShow" aria-pressed="false">Mostrar</button></div>
+    <label class="rem"><input type="checkbox" id="loginRemember" checked> Recordarme en este equipo</label>
+    <button class="btn acc" id="loginBtn" type="submit">Ingresar</button>
+    <p id="loginErr" role="alert"></p>
+    <button type="button" class="lnk" id="loginForgot">¿Olvidaste tu contraseña?</button>
+  </form>
+  <form class="lcard" id="resetForm" novalidate hidden>
+    <img src="assets/logo.png" width="84" height="84" alt="">
+    <h1>Nueva contraseña</h1>
+    <p class="lsub">Escribe tu contraseña nueva (mínimo 6 caracteres).</p>
+    <label for="newPass">Contraseña nueva</label>
+    <input id="newPass" type="password" autocomplete="new-password" required>
+    <label for="newPass2">Repite la contraseña</label>
+    <input id="newPass2" type="password" autocomplete="new-password" required>
+    <button class="btn acc" type="submit" style="margin-top:6px;min-height:48px">Guardar y entrar</button>
+    <p id="resetErr" role="alert" style="margin:2px 0 0;min-height:1.3em;font-size:14px;color:var(--warn);font-weight:600"></p>
+  </form>
+</section>
 <section class="intro"><div class="wrap">
   <h1>Mejora y agranda tus imágenes con IA</h1>
   <p>Sube, arrastra o pega cualquier imagen (también de Pinterest). Real-ESRGAN reconstruye bordes y texturas, limpia la compresión y te entrega el archivo a 300 dpi. Todo se procesa en tu computadora: tus imágenes no se suben a ningún servidor.</p>
@@ -97,7 +125,10 @@
 
 <footer><div class="wrap"><b>EDITABLESGRAFICOS</b> · Herramienta exclusiva. IA: Real-ESRGAN (licencia BSD-3) con ONNX Runtime Web. Tus imágenes se procesan en tu navegador y no se suben a ningún servidor.</div></footer>
 
+<script src="vendor/supabase/supabase.js"></script>
+<script src="js/config.js"></script>
 <script src="vendor/ort/ort.min.js"></script>
-<script src="js/app.js"></script>
+<script src="js/auth.js"></script>
+<!-- js/app.js se carga desde auth.js cuando el usuario ingresa -->
 </body>
 </html>
