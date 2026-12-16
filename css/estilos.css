@@ -99,3 +99,19 @@ body.auth-ok .login{display:none}
 #loginErr{margin:2px 0 0;min-height:1.3em;font-size:14px;color:var(--warn);font-weight:600}
 #loginErr.ok{color:var(--acc2)}
 .lnk{background:none;border:0;padding:0;color:var(--acc2);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px;justify-self:center}
+
+/* ---------- quitar fondo ---------- */
+.layer canvas{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.view.vw{background:#fff}.view.vk{background:#111114}
+.view.bgres #after{background:inherit;background-color:var(--bg)}
+.view.bgres.ghost #after{background:none}
+.view.bgres.ghost #imgB{opacity:.3}
+.view.bgres.ghost:not(.pick){cursor:none}
+.view.pick{cursor:crosshair}
+.seg.four{grid-template-columns:repeat(4,1fr)}
+.seg.four button{min-height:44px;font-size:14px}
+#bgCur{position:absolute;left:0;top:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #3fae16,inset 0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:5}
+#bgCur.erase{box-shadow:0 0 0 1.5px #e4002b,inset 0 0 0 1px rgba(0,0,0,.4)}
+.panel h3{font-size:15px;font-weight:800;margin:14px 0 6px}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.seg.three button{min-height:44px;font-size:14px}

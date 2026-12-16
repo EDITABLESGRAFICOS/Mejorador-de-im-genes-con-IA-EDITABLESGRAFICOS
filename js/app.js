@@ -118,7 +118,7 @@ function fromBlob(b, name) {
   im.onload = () => {
     S_.src = { blob: b, url, img: im }; S_.w = im.naturalWidth; S_.h = im.naturalHeight;
     S_.name = (name || b.name || 'imagen').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '_') || 'imagen';
-    S_.res = null; $('#imgB').src = url; $('#imgA').removeAttribute('src'); setZoom('fit'); show(); upd(); msg('');
+    S_.res = null; if (window.BGX) BGX.sel(null); $('#imgB').src = url; $('#imgA').removeAttribute('src'); setZoom('fit'); show(); upd(); msg('');
   };
   im.onerror = () => msg('No se pudo abrir esa imagen. Prueba guardarla como JPG o PNG.', true);
   im.src = url;
@@ -154,7 +154,7 @@ function layout() {
     S_.pan.x = Math.min(Math.max(S_.pan.x, Math.min(0, r.width - dw)), Math.max(0, (r.width - dw) / 2));
     S_.pan.y = Math.min(Math.max(S_.pan.y, Math.min(0, r.height - dh)), Math.max(0, (r.height - dh) / 2));
   }
-  for (const im of [$('#imgB'), $('#imgA')]) { im.style.width = dw + 'px'; im.style.height = dh + 'px'; im.style.transform = `translate(${S_.pan.x}px,${S_.pan.y}px)`; }
+  for (const im of [$('#imgB'), $('#imgA'), ...document.querySelectorAll('#after canvas')]) { im.style.width = dw + 'px'; im.style.height = dh + 'px'; im.style.transform = `translate(${S_.pan.x}px,${S_.pan.y}px)`; }
   $('#imgB').style.imageRendering = S_.z === 'fit' ? 'auto' : 'pixelated';
   const p = S_.pos * 100;
   $('#after').style.clipPath = `inset(0 0 0 ${p}%)`; $('#handle').style.left = p + '%'; $('#handle').setAttribute('aria-valuenow', Math.round(p));
@@ -214,7 +214,7 @@ function estimate() { // segundos por megapíxel de entrada medidos en este equi
 function upd() {
   const dpi = +$('#dpi').value, has = !!S_.src, ow = S_.w * ST.scale, oh = S_.h * ST.scale;
   const big = S_.w * S_.h * MODEL_SCALE * MODEL_SCALE / 1e6 > MAX_X4_MP, est = estimate();
-  $('#info').textContent = has ? (S_.res ? `Original ${fmtPx(S_.w, S_.h)} → mejorada ${fmtPx(S_.res.w, S_.res.h)}` : `Original ${fmtPx(S_.w, S_.h)}`) : 'Sin imagen';
+  $('#info').textContent = has ? (S_.res ? `Original ${fmtPx(S_.w, S_.h)} → ${S_.res.bg ? 'sin fondo' : 'mejorada'} ${fmtPx(S_.res.w, S_.res.h)}` : `Original ${fmtPx(S_.w, S_.h)}`) : 'Sin imagen';
   $('#sum').innerHTML = has ? `
     <dt>Hoy se imprime a ${dpi} dpi</dt><dd>${cm(S_.w, dpi)} × ${cm(S_.h, dpi)} cm</dd>
     <dt>Resultado</dt><dd>${fmtPx(ow, oh)}</dd>
@@ -223,6 +223,7 @@ function upd() {
   $('#go').disabled = !has || S_.busy || big || location.protocol === 'file:';
   $('#go').textContent = big ? 'Imagen demasiado grande (máx. ~2500 × 2500 px)' : S_.busy ? 'Procesando…' : (ST.scale === 1 ? 'Mejorar imagen' : `Mejorar y agrandar x${ST.scale}`);
   $('#dl').disabled = !S_.res || S_.busy;
+  if (window.BGX) BGX.upd();
 }
 
 /* ---------- proceso ---------- */
@@ -260,7 +261,7 @@ async function run() {
     const url = URL.createObjectURL(blob);
     const res = { blob, url, w: out.width, h: out.height, ext: fmt === 'png' ? 'png' : 'jpg', scale, src: S_.src, sw: S_.w, sh: S_.h, name: S_.name };
     S_.res = res; S_.hist.unshift(res); S_.pos = 0.5;
-    $('#imgA').src = url; setZoom('fit'); show(); drawHist();
+    $('#imgA').src = url; if (window.BGX) BGX.sel(res); setZoom('fit'); show(); drawHist();
     msg(`Listo en ${Math.round((Date.now() - t0) / 1000)} s · ${scale === 1 ? 'mejorada a mismo tamaño' : 'agrandada x' + scale} · limpieza ${clean}. Arrastra el control para comparar; usa 100% para ver el detalle.`);
   } catch (e) {
     if (e.cancel) msg('Proceso cancelado.');
@@ -273,13 +274,13 @@ $('#cancel').addEventListener('click', () => S_.cancel = true);
 function drawHist() {
   const h = $('#hist'); h.textContent = '';
   S_.hist.forEach(r => {
-    const b = document.createElement('button'); b.setAttribute('aria-current', r === S_.res); b.title = r.scale === 1 ? 'Mejorada' : 'x' + r.scale;
+    const b = document.createElement('button'); b.setAttribute('aria-current', r === S_.res); b.title = r.bg ? 'Sin fondo' : r.scale === 1 ? 'Mejorada' : 'x' + r.scale;
     const im = document.createElement('img'); im.src = r.url; im.alt = '';
-    const s = document.createElement('small'); s.textContent = r.scale === 1 ? 'HD' : 'x' + r.scale;
+    const s = document.createElement('small'); s.textContent = r.bg ? 'Sin fondo' : r.scale === 1 ? 'HD' : 'x' + r.scale;
     b.append(im, s);
     b.addEventListener('click', () => {
       S_.res = r; if (S_.src !== r.src) { S_.src = r.src; S_.w = r.sw; S_.h = r.sh; S_.name = r.name; $('#imgB').src = r.src.url; }
-      $('#imgA').src = r.url; setZoom('fit'); show(); upd(); drawHist();
+      $('#imgA').src = r.url; if (window.BGX) BGX.sel(r); setZoom('fit'); show(); upd(); drawHist();
     });
     h.append(b);
   });
@@ -307,13 +308,16 @@ function setDpi(buf, dpi) {
 }
 $('#dl').addEventListener('click', async () => {
   const r = S_.res; if (!r) return;
-  const dpi = +$('#dpi').value, fname = `${r.name}_${r.scale === 1 ? 'mejorada' : 'x' + r.scale}_${dpi}dpi.${r.ext}`;
-  const out = setDpi(await r.blob.arrayBuffer(), dpi);
+  const dpi = +$('#dpi').value, fname = `${r.name}_${r.bg ? r.label : r.scale === 1 ? 'mejorada' : 'x' + r.scale}_${dpi}dpi.${r.ext}`;
+  let out; try { out = setDpi(await (r.bg ? await BGX.blob(r) : r.blob).arrayBuffer(), dpi); } catch (e) { msg('No se pudo preparar la descarga: ' + e.message, true); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = fname; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000); msg(`Descargada: ${fname}`);
 });
 
 /* ---------- inicio ---------- */
+// «Quitar fondo» vive en js/quitar-fondo.js y usa este estado
+window.__APP = { S: S_, view, tick, pickEP, upd, prog, msg, layout, scaleNow, setZoom, show, drawHist };
+{ const qf = document.createElement('script'); qf.src = 'js/quitar-fondo.js'; document.body.append(qf); }
 upd();
 if (location.protocol === 'file:') {
   $('#engine').textContent = 'Abre la app desde GitHub Pages o un servidor local (ver README): el navegador no permite cargar la IA desde un archivo con doble clic.';
