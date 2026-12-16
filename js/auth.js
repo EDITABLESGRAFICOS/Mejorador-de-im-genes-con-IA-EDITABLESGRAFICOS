@@ -46,7 +46,7 @@ if (!configured) {
     if (user && !recovering) {
       const e = user.email || '';
       $('#userName').textContent = e.endsWith('@' + DOM) ? e.slice(0, -DOM.length - 1) : e;
-      if (!appLoaded) { appLoaded = true; const s = document.createElement('script'); s.src = 'js/app.js'; document.body.append(s); }
+      if (!appLoaded) { appLoaded = true; const s = document.createElement('script'); s.src = 'js/app.js?v=20261216'; document.body.append(s); }
     } else if (!user) {
       $('#loginPass').value = ''; btn.disabled = false; btn.textContent = 'Ingresar';
       setTimeout(() => $('#loginUser').focus(), 0);

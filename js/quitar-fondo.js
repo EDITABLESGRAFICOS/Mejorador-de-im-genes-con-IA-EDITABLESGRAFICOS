@@ -143,9 +143,19 @@ function bgSel(r) {
   BG.cur = r && r.bg ? r : null;
   $('#imgA').hidden = !!BG.cur; $('#tagA').textContent = BG.cur ? 'Sin fondo' : 'Mejorada';
   view.classList.toggle('bgres', !!BG.cur);
-  if (BG.cur) lay.append(r.bg.cv); else setTool('move');
-  bgUpd(); layout();
+  if (BG.cur) {
+    // estilos propios del lienzo: no dependen de que el navegador tenga el CSS nuevo
+    r.bg.cv.style.cssText = 'position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none';
+    lay.append(r.bg.cv);
+  }
+  setTool('move');
+  bgUpd(); layout(); bgSync();
 }
+function bgSync() { // copia tamaño y posición de la imagen original al lienzo del recorte
+  const c = BG.cur && BG.cur.bg.cv, b = $('#imgB'); if (!c) return;
+  c.style.width = b.style.width; c.style.height = b.style.height; c.style.transform = b.style.transform;
+}
+new MutationObserver(bgSync).observe($('#imgB'), { attributes: true, attributeFilter: ['style'] });
 function bgUpd() {
   const go = $('#bgGo'); if (!go) return;
   const base = S.res ? (S.res.bg ? S.res.bg.baseRes : S.res) : null;
@@ -221,16 +231,17 @@ const HINTS = {
 };
 BG.mode = 'erase'; BG.tol = 15;
 function setTool(t) {
-  BG.tool = t;
+  const was = BG.tool; BG.tool = t;
   document.querySelectorAll('#bgTool button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t));
   view.classList.toggle('ghost', t !== 'move' && !!BG.cur);
   view.classList.toggle('pick', t === 'wand' || t === 'color');
-  if (t !== 'move' && BG.cur) { S.pos = 0; layout(); }
+  if (t !== 'move' && BG.cur && was === 'move') { BG.pos = S.pos; S.pos = 0; layout(); }
+  if (t === 'move' && was !== 'move') { S.pos = BG.pos > 0.02 && BG.pos < 0.98 ? BG.pos : 0.5; layout(); } // vuelve el comparador
   $('#bgCur').hidden = true;
   const r = $('#bgOpts'); if (r) {
     r.hidden = t === 'move';
     $('#bgContRow').hidden = t !== 'wand'; $('#bgSzRow').hidden = $('#bgSz').hidden = t !== 'brush'; $('#bgEdgeRow').hidden = t === 'brush';
-    $('#bgHint').textContent = HINTS[t];
+    $('#bgHint').textContent = HINTS[t] + (t === 'move' ? '' : ' Lo quitado se ve atenuado; para comparar antes y después, vuelve a «Mover».');
   }
 }
 document.querySelectorAll('#bgTool button').forEach(b => b.addEventListener('click', () => setTool(b.dataset.t)));
