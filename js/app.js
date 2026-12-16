@@ -317,7 +317,7 @@ $('#dl').addEventListener('click', async () => {
 /* ---------- inicio ---------- */
 // «Quitar fondo» vive en js/quitar-fondo.js y usa este estado
 window.__APP = { S: S_, view, tick, pickEP, upd, prog, msg, layout, scaleNow, setZoom, show, drawHist };
-{ const qf = document.createElement('script'); qf.src = 'js/quitar-fondo.js'; document.body.append(qf); }
+{ const qf = document.createElement('script'); qf.src = 'js/quitar-fondo.js?v=20261216'; document.body.append(qf); }
 upd();
 if (location.protocol === 'file:') {
   $('#engine').textContent = 'Abre la app desde GitHub Pages o un servidor local (ver README): el navegador no permite cargar la IA desde un archivo con doble clic.';
