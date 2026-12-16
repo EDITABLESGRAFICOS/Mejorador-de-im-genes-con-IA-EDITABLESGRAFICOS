@@ -1,11 +1,12 @@
 # Mejorador de imágenes con IA · EDITABLESGRAFICOS
 
-Herramienta exclusiva de **EDITABLESGRAFICOS** para mejorar la calidad de cualquier imagen (también de Pinterest) y agrandarla **x2** o **x3** con inteligencia artificial.
+Herramienta exclusiva de **EDITABLESGRAFICOS** para mejorar la calidad de cualquier imagen (también de Pinterest), agrandarla **x2** o **x3** y **quitarle el fondo** con inteligencia artificial.
 
 - **Acceso con usuario y contraseña** (Supabase Auth). Tú creas y borras los usuarios desde el panel de Supabase.
 - **IA:** [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (`realesr-general-x4v3`), entrenado con imágenes reales dañadas: compresión, ruido y desenfoque.
 - **Todo corre en el navegador:** las imágenes no se suben a ningún servidor y no hay costo por imagen.
 - **Rápida:** usa la placa de video con **WebGPU** (Chrome y Edge). Si el equipo no tiene WebGPU, usa el procesador con varios núcleos.
+- **Quitar fondo:** recorte con IA ([U²-Net](https://github.com/xuebinqin/U-2-Net)) más varita mágica, quitar color, pincel inteligente y limpieza automática. Descarga en PNG transparente **sin semitransparencias**, listo para DTF.
 - **Lista para imprimir:** descarga en PNG o JPG con los **dpi guardados en el archivo** (300, 150 o 600).
 
 **El orden recomendado:**
@@ -143,9 +144,19 @@ Luego abre `http://localhost:8000` en Chrome o Edge.
 3. **Elige qué hacer:** *Mejorar* (mismo tamaño), *x2* o *x3*.
 4. **Limpieza:** *Suave* (conserva textura), *Media* (recomendada) o *Fuerte* (para imágenes muy dañadas). Los ajustes rápidos *Pinterest / web*, *Foto buena*, *Ilustración* y *Muy dañada* configuran todo de una vez.
 5. Compara con el deslizador, usa **100%** para ver el detalle y **descarga**.
-6. **Salir** (arriba a la derecha) cierra la sesión.
+6. **Quitar fondo (opcional):** en el panel «Quitar fondo», toca el botón. Se aplica a la imagen mejorada si ya la generaste; si no, a la original. Después ajusta:
+   - **Recorte:** más bajo conserva más figura; más alto quita más fondo.
+   - **Borde:** contrae o expande el contorno (por defecto −1 px, para que no quede halo del fondo).
+   - **Varita:** clic en una zona y se borra (o recupera) todo lo conectado de color parecido.
+   - **Color:** clic en un color y se aplica a ese color en toda la imagen (ideal para los huecos de letras como O, A o B).
+   - **Pincel:** solo afecta a los colores parecidos al que tocaste al empezar el trazo, así no se come el diseño.
+   - **Limpieza automática:** «Quitar motas» borra puntitos sueltos y «Rellenar huecos» cierra agujeros chicos dentro de la figura.
+   - **Alt+clic** hace la acción contraria, **Ctrl+Z** deshace y «Ver sobre» muestra el recorte sobre cuadros, blanco o negro.
+   
+   El PNG se descarga sin semitransparencias: cada píxel es 100% visible o 100% transparente.
+7. **Salir** (arriba a la derecha) cierra la sesión.
 
-**Primera vez:** el modelo de IA (unos 5 MB) y el motor se descargan una sola vez. Después el navegador los guarda y abre más rápido.
+**Primera vez:** el modelo de IA (unos 5 MB; el de quitar fondo, otros 4,5 MB) y el motor se descargan una sola vez. Después el navegador los guarda y abre más rápido.
 
 ---
 
@@ -176,8 +187,10 @@ css/estilos.css            Estilos
 js/config.js               ← Tus datos de Supabase (completar antes de publicar)
 js/auth.js                 Login, cierre de sesión y recuperación de contraseña
 js/app.js                  La app: carga, IA, comparador y descarga con dpi
+js/quitar-fondo.js         Quitar fondo: recorte con IA, varita, color, pincel y limpieza
 assets/                    Logo y favicon de EDITABLESGRAFICOS
 models/                    Real-ESRGAN en formato ONNX (3 niveles de limpieza)
+                           y u2netp.onnx (U²-Netp, para quitar fondo)
 vendor/ort/                ONNX Runtime Web 1.22.0 (motor de IA)
 vendor/supabase/           Supabase JS 2.120.0 (login)
 coi-serviceworker.js       Activa el modo multihilo en GitHub Pages
@@ -206,6 +219,7 @@ Los tres modelos son la misma red de Real-ESRGAN con distinta mezcla de los peso
 
 - **La app** (diseño, código y marca): © EDITABLESGRAFICOS. Todos los derechos reservados.
 - **Real-ESRGAN:** licencia BSD-3-Clause, permite uso comercial.
+- **U²-Net (quitar fondo):** licencia Apache-2.0, permite uso comercial.
 - **ONNX Runtime Web:** licencia MIT.
 - **Supabase JS:** licencia MIT.
 - **coi-serviceworker:** licencia MIT.

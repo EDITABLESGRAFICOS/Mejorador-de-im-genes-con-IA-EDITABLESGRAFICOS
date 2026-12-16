@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mejorador de imágenes con IA · EDITABLESGRAFICOS</title>
-<meta name="description" content="Mejora y agranda imágenes x2 y x3 con Real-ESRGAN, dentro del navegador. Herramienta exclusiva de EDITABLESGRAFICOS.">
+<meta name="description" content="Mejora y agranda imágenes x2 y x3 con Real-ESRGAN y quita el fondo, dentro del navegador. Herramienta exclusiva de EDITABLESGRAFICOS.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="stylesheet" href="css/estilos.css">
 <!-- Activa el modo multihilo en GitHub Pages (necesario si el equipo no tiene WebGPU) -->
@@ -62,7 +62,7 @@
         <div class="layer" id="after" hidden><img id="imgA" alt="Imagen mejorada"></div>
         <span class="tag" id="tagB" style="left:10px" hidden>Original</span>
         <span class="tag" id="tagA" style="right:10px" hidden>Mejorada</span>
-        <div class="handle" id="handle" role="slider" tabindex="0" aria-label="Comparar antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><span>⟷</span></div>
+        <div id="bgCur" hidden></div><div class="handle" id="handle" role="slider" tabindex="0" aria-label="Comparar antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><span>⟷</span></div>
       </div>
       <input id="file" type="file" accept="image/*" hidden>
       <div class="tools">
@@ -108,6 +108,58 @@
       <p class="hint">La IA ya limpia y define los bordes. «Nitidez extra» suma definición al final; úsala con moderación.</p>
     </div>
 
+    <div class="panel" id="bgPanel">
+      <h2>Quitar fondo</h2>
+      <p class="hint" style="margin:0 0 10px">Se aplica a la imagen mejorada si ya la generaste; si no, a la original. Para mejores bordes: primero mejora o agranda, después quita el fondo.</p>
+      <button class="btn acc" id="bgGo" style="width:100%" disabled>Quitar fondo</button>
+      <div id="bgCtl" hidden>
+        <label class="row" for="bgTh">Recorte <output id="bgThO">45</output></label>
+        <input id="bgTh" type="range" min="5" max="95" value="45">
+        <p class="hint" style="margin-top:0">Más bajo conserva más figura; más alto quita más fondo.</p>
+        <label class="row" for="bgGr">Borde: contraer ↔ expandir <output id="bgGrO">-1 px</output></label>
+        <input id="bgGr" type="range" min="-10" max="10" value="-1">
+        <h3>Herramientas de corrección</h3>
+        <div class="seg four" role="group" aria-label="Herramienta" id="bgTool">
+          <button data-t="move" aria-pressed="true">Mover</button>
+          <button data-t="wand" aria-pressed="false">Varita</button>
+          <button data-t="color" aria-pressed="false">Color</button>
+          <button data-t="brush" aria-pressed="false">Pincel</button>
+        </div>
+        <div id="bgOpts" hidden>
+          <div class="seg two" role="group" aria-label="Acción" id="bgMode" style="margin-top:8px">
+            <button data-m="erase" aria-pressed="true">Borrar</button>
+            <button data-m="keep" aria-pressed="false">Recuperar</button>
+          </div>
+          <label class="row" for="bgTol">Tolerancia de color <output id="bgTolO">15</output></label>
+          <input id="bgTol" type="range" min="1" max="100" value="15">
+          <label class="row" id="bgContRow">Solo la zona conectada <input id="bgCont" type="checkbox" checked></label>
+          <label class="row" id="bgEdgeRow">Incluir el borde (1 px) <input id="bgEdge" type="checkbox" checked></label>
+          <label class="row" for="bgSz" id="bgSzRow">Tamaño del pincel <output id="bgSzO">40 px</output></label>
+          <input id="bgSz" type="range" min="6" max="160" value="40">
+          <p class="hint" id="bgHint"></p>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn ghost" id="bgUndo" style="flex:1;min-height:40px" disabled>Deshacer</button>
+          <button class="btn ghost" id="bgClear" style="flex:1;min-height:40px" disabled>Quitar retoques</button>
+        </div>
+        <h3>Limpieza automática</h3>
+        <label class="row" for="bgCl">Tamaño máximo <output id="bgClO"></output></label>
+        <input id="bgCl" type="range" min="1" max="100" value="20">
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn ghost" id="bgSpecks" style="flex:1;min-height:40px">Quitar motas</button>
+          <button class="btn ghost" id="bgHoles" style="flex:1;min-height:40px">Rellenar huecos</button>
+        </div>
+        <p class="hint">Motas: puntitos sueltos fuera de la figura. Huecos: agujeros chicos dentro de la figura; los que tocan el borde de la imagen no se rellenan.</p>
+        <h3>Ver sobre</h3>
+        <div class="seg three" role="group" aria-label="Fondo de la vista" id="bgView">
+          <button data-v="chk" aria-pressed="true">Cuadros</button>
+          <button data-v="vw" aria-pressed="false">Blanco</button>
+          <button data-v="vk" aria-pressed="false">Negro</button>
+        </div>
+      </div>
+      <p class="hint">Se descarga como PNG transparente, sin semitransparencias: cada píxel es 100% visible o 100% transparente.</p>
+    </div>
+
     <div class="panel">
       <h2>Archivo final</h2>
       <label class="row">Formato <select id="fmt"><option value="png">PNG (sin pérdida)</option><option value="jpeg">JPG (más liviano)</option></select></label>
@@ -123,7 +175,7 @@
   </aside>
 </div></main>
 
-<footer><div class="wrap"><b>EDITABLESGRAFICOS</b> · Herramienta exclusiva. IA: Real-ESRGAN (licencia BSD-3) con ONNX Runtime Web. Tus imágenes se procesan en tu navegador y no se suben a ningún servidor.</div></footer>
+<footer><div class="wrap"><b>EDITABLESGRAFICOS</b> · Herramienta exclusiva. IA: Real-ESRGAN (licencia BSD-3) y U²-Net (licencia Apache-2.0) con ONNX Runtime Web. Tus imágenes se procesan en tu navegador y no se suben a ningún servidor.</div></footer>
 
 <script src="vendor/supabase/supabase.js"></script>
 <script src="js/config.js"></script>
